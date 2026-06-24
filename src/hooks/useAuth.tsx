@@ -36,14 +36,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       fetchProfile(s?.user?.id ?? null);
       // subscribe to profile changes for this user
       if (s?.user) {
-        ch = supabase
-          .channel(`profile-rt-${s.user.id}`, { config: { private: true } })
-          .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: "profiles", filter: `id=eq.${s.user.id}` },
-            () => fetchProfile(s.user?.id),
-          )
-          .subscribe();
+        // If a previous channel exists, remove it before creating a new one to avoid "add callbacks after subscribe" errors
+        if (ch) {
+          try {
+            supabase.removeChannel(ch);
+          } catch (e) {
+            console.warn("removeChannel failed", e);
+          }
+          ch = null;
+        }
+        try {
+          ch = supabase
+            .channel(`profile-rt-${s.user.id}`, { config: { private: true } })
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "profiles", filter: `id=eq.${s.user.id}` },
+              () => fetchProfile(s.user?.id),
+            )
+            .subscribe();
+        } catch (err) {
+          console.warn("failed to subscribe to profile channel", err);
+        }
       }
     });
 
@@ -53,14 +66,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (data.session?.user) setUser((prev) => prev ?? data.session!.user);
       fetchProfile(data.session?.user?.id ?? null);
       if (data.session?.user) {
-        ch = supabase
-          .channel(`profile-rt-${data.session.user.id}`, { config: { private: true } })
-          .on(
-            "postgres_changes",
-            { event: "*", schema: "public", table: "profiles", filter: `id=eq.${data.session.user.id}` },
-            () => fetchProfile(data.session?.user?.id),
-          )
-          .subscribe();
+        // remove existing channel if present
+        if (ch) {
+          try {
+            supabase.removeChannel(ch);
+          } catch (e) {
+            console.warn("removeChannel failed", e);
+          }
+          ch = null;
+        }
+        try {
+          ch = supabase
+            .channel(`profile-rt-${data.session.user.id}`, { config: { private: true } })
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "profiles", filter: `id=eq.${data.session.user.id}` },
+              () => fetchProfile(data.session?.user?.id),
+            )
+            .subscribe();
+        } catch (err) {
+          console.warn("failed to subscribe to profile channel", err);
+        }
       }
       setLoading(false);
     });
