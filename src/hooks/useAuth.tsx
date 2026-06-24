@@ -48,7 +48,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
-      setUser(data.session?.user ?? null);
+      // Ensure user is set from session if subscription hasn't fired yet
+      if (data.session?.user) setUser((prev) => prev ?? data.session!.user);
       fetchProfile(data.session?.user?.id ?? null);
       if (data.session?.user) {
         ch = supabase
@@ -71,6 +72,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    setProfile(null);
+    setUser(null);
+    setSession(null);
   };
 
   return <Ctx.Provider value={{ user, session, profile, loading, signOut }}>{children}</Ctx.Provider>;
