@@ -68,14 +68,21 @@ const Auth = () => {
     const parsed = signInSchema.safeParse({ username: fd.get("username"), password: fd.get("password") });
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: usernameToEmail(parsed.data.username),
       password: parsed.data.password,
     });
     setBusy(false);
     if (error) return toast.error(toUserMessage(error, "Invalid username or password."));
     toast.success("Welcome back!");
-    nav("/app", { replace: true });
+    // Navigate only after session is confirmed to avoid ProtectedRoute redirecting back
+    if (data?.session) {
+      nav("/app", { replace: true });
+    } else {
+      // fallback: poll session once
+      const s = await supabase.auth.getSession();
+      if (s.data.session) nav("/app", { replace: true });
+    }
   };
 
   return (
