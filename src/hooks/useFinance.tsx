@@ -58,7 +58,9 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
         new Promise((resolve) => setTimeout(() => resolve({ ok: false, error: new Error("timeout") }), ms)),
       ]);
 
+    const start = Date.now();
     try {
+      console.debug("refresh: start");
       const [iRes, eRes, bRes] = await Promise.all([
         fetchWithTimeout(supabase.from("incomes").select("*").order("occurred_at", { ascending: false })),
         fetchWithTimeout(supabase.from("expenses").select("*").order("occurred_at", { ascending: false })),
@@ -68,29 +70,25 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       if (iRes.ok && iRes.res && iRes.res.data) {
         setIncomes(iRes.res.data.map((r: any) => ({ ...r, amount: Number(r.amount) })));
       } else {
-        // don't overwrite existing state on failure; log for debugging
-        // eslint-disable-next-line no-console
         console.warn("incomes fetch failed or timed out", iRes.error ?? iRes.res?.error);
       }
 
       if (eRes.ok && eRes.res && eRes.res.data) {
         setExpenses(eRes.res.data.map((r: any) => ({ ...r, amount: Number(r.amount) })));
       } else {
-        // eslint-disable-next-line no-console
         console.warn("expenses fetch failed or timed out", eRes.error ?? eRes.res?.error);
       }
 
       if (bRes.ok && bRes.res && bRes.res.data) {
         setBudgets(bRes.res.data.map((r: any) => ({ ...r, amount: Number(r.amount) })));
       } else {
-        // eslint-disable-next-line no-console
         console.warn("budgets fetch failed or timed out", bRes.error ?? bRes.res?.error);
       }
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.error("refresh error", err);
     } finally {
       setLoading(false);
+      console.debug("refresh: done", Date.now() - start);
     }
   }, [user]);
 

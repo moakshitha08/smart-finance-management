@@ -30,6 +30,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+      console.debug("onAuthStateChange", _e, s);
       setSession(s);
       setUser(s?.user ?? null);
       fetchProfile(s?.user?.id ?? null);

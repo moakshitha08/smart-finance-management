@@ -73,6 +73,7 @@ const Auth = () => {
       password: parsed.data.password,
     });
     setBusy(false);
+    console.debug("Auth.signIn response", { data, error });
     if (error) return toast.error(toUserMessage(error, "Invalid username or password."));
     toast.success("Welcome back!");
     // Navigate only after session is confirmed to avoid ProtectedRoute redirecting back
@@ -93,6 +94,7 @@ const Auth = () => {
       if (ok) nav("/app", { replace: true });
       else {
         // show a helpful error instead of silently failing
+        console.error("Sign-in did not produce a session after retries", data, error);
         toast.error("Sign-in succeeded but session not confirmed. Please refresh the page or try again.");
       }
     }
