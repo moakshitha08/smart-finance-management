@@ -100,7 +100,21 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
     setLoading(true);
-    refresh();
+    let canceled = false;
+    // fail-safe: if refresh doesn't finish in time, stop showing global loading
+    const failSafe = setTimeout(() => {
+      if (!canceled) {
+        // eslint-disable-next-line no-console
+        console.warn("Finance refresh taking too long — clearing loading state.");
+        setLoading(false);
+      }
+    }, 8000);
+
+    refresh().finally(() => {
+      canceled = true;
+      clearTimeout(failSafe);
+    });
+
     const ch = supabase
       .channel(`finance-rt-${user.id}`, {
         config: { private: true },
@@ -110,6 +124,8 @@ export const FinanceProvider = ({ children }: { children: ReactNode }) => {
       .on("postgres_changes", { event: "*", schema: "public", table: "budgets", filter: `user_id=eq.${user.id}` }, refresh)
       .subscribe();
     return () => {
+      canceled = true;
+      clearTimeout(failSafe);
       supabase.removeChannel(ch);
     };
   }, [user, refresh]);
