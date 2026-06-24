@@ -32,7 +32,7 @@ const NAV = [
 ];
 
 export const AppLayout = () => {
-  const { signOut, user } = useAuth();
+  const { signOut, user, profile } = useAuth();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const alerts = useAlerts();
@@ -114,7 +114,7 @@ export const AppLayout = () => {
           </button>
           <div className="flex-1">
             <h1 className="text-sm text-muted-foreground">
-              Welcome back, <span className="text-foreground font-medium">{user?.email?.split("@")[0]}</span>
+              Welcome back, <span className="text-foreground font-medium">{profile?.display_name ?? user?.email?.split("@")[0]}</span>
             </h1>
           </div>
           {alertCount > 0 && (

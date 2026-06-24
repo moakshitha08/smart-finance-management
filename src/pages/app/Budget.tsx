@@ -22,7 +22,7 @@ const budgetSchema = z.object({
 
 const Budget = () => {
   const { user } = useAuth();
-  const { budgets, expenses } = useFinance();
+  const { budgets, expenses, refresh } = useFinance();
 
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
@@ -70,12 +70,16 @@ const Budget = () => {
     toast.success("Budget saved");
     setAmount("");
     setCategory("");
+    await refresh();
   };
 
   const remove = async (id: string) => {
     const { error } = await supabase.from("budgets").delete().eq("id", id);
     if (error) toast.error(toUserMessage(error, "Could not remove budget."));
-    else toast.success("Removed");
+    else {
+      toast.success("Removed");
+      await refresh();
+    }
   };
 
   return (
