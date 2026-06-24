@@ -15,7 +15,10 @@ export const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
       if (!loading && !user) {
         setVerifying(true);
         try {
-          const { data } = await supabase.auth.getSession();
+          // timeout wrapper for getSession
+          const getSess = () => supabase.auth.getSession();
+          const timeout = (ms: number) => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
+          const { data } = (await Promise.race([getSess(), timeout(3000)])).catch(() => ({} as any));
           if (!mounted) return;
           if (data?.session) setSessionPresent(true);
         } catch (e) {

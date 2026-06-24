@@ -76,12 +76,25 @@ const Auth = () => {
     if (error) return toast.error(toUserMessage(error, "Invalid username or password."));
     toast.success("Welcome back!");
     // Navigate only after session is confirmed to avoid ProtectedRoute redirecting back
+    const waitForSession = async (attempts = 6, delayMs = 300) => {
+      for (let i = 0; i < attempts; i++) {
+        const s = await supabase.auth.getSession();
+        if (s.data?.session) return true;
+        // small delay
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
+      return false;
+    };
+
     if (data?.session) {
       nav("/app", { replace: true });
     } else {
-      // fallback: poll session once
-      const s = await supabase.auth.getSession();
-      if (s.data.session) nav("/app", { replace: true });
+      const ok = await waitForSession();
+      if (ok) nav("/app", { replace: true });
+      else {
+        // show a helpful error instead of silently failing
+        toast.error("Sign-in succeeded but session not confirmed. Please refresh the page or try again.");
+      }
     }
   };
 
