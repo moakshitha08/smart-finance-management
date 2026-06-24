@@ -1,15 +1,43 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
 
 export const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const { user, loading } = useAuth();
-  if (loading) {
+  const location = useLocation();
+  const [verifying, setVerifying] = useState(false);
+  const [sessionPresent, setSessionPresent] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    const verify = async () => {
+      if (!loading && !user) {
+        setVerifying(true);
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (!mounted) return;
+          if (data?.session) setSessionPresent(true);
+        } catch (e) {
+          // ignore
+        } finally {
+          if (mounted) setVerifying(false);
+        }
+      }
+    };
+    verify();
+    return () => {
+      mounted = false;
+    };
+  }, [loading, user]);
+
+  if (loading || verifying) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="h-10 w-10 rounded-full border-2 border-primary border-t-transparent animate-spin" />
       </div>
     );
   }
-  if (!user) return <Navigate to="/" replace />;
+  if (!user && !sessionPresent) return <Navigate to="/" replace state={{ from: location }} />;
   return children;
 };
