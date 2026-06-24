@@ -75,6 +75,7 @@ const Auth = () => {
     setBusy(false);
     if (error) return toast.error(toUserMessage(error, "Invalid username or password."));
     toast.success("Welcome back!");
+    nav("/app", { replace: true });
   };
 
   return (
