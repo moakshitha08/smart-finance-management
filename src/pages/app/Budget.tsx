@@ -70,7 +70,8 @@ const Budget = () => {
     toast.success("Budget saved");
     setAmount("");
     setCategory("");
-    await refresh();
+    // refresh in background
+    refresh().catch(() => {});
   };
 
   const remove = async (id: string) => {
@@ -78,7 +79,7 @@ const Budget = () => {
     if (error) toast.error(toUserMessage(error, "Could not remove budget."));
     else {
       toast.success("Removed");
-      await refresh();
+      refresh().catch(() => {});
     }
   };
 

@@ -82,7 +82,8 @@ export const TransactionForm = ({ type, trigger, initial, onDone, open, onOpenCh
     setBusy(false);
     if (res.error) return toast.error(toUserMessage(res.error, "Could not save. Please try again."));
     toast.success(initial ? "Updated" : `${type === "income" ? "Income" : "Expense"} added`);
-    await refresh();
+    // don't block UI waiting for refresh; refresh in background
+    refresh().catch(() => {});
     setOpen(false);
     reset();
     onDone?.();

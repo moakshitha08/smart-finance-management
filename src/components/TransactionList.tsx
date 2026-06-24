@@ -49,7 +49,8 @@ export const TransactionList = ({
     const { error } = await supabase.from(table).delete().eq("id", id);
     if (error) return toast.error(toUserMessage(error, "Could not delete. Please try again."));
     toast.success("Deleted");
-    await refresh();
+    // refresh in background to avoid blocking UI
+    refresh().catch(() => {});
   };
 
   if (!rows.length) {
