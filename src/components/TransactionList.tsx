@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useFinance } from "@/hooks/useFinance";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,6 +49,7 @@ export const TransactionList = ({
     const { error } = await supabase.from(table).delete().eq("id", id);
     if (error) return toast.error(toUserMessage(error, "Could not delete. Please try again."));
     toast.success("Deleted");
+    await refresh();
   };
 
   if (!rows.length) {

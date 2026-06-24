@@ -8,6 +8,7 @@ import { CategorySelect } from "./CategorySelect";
 import { EXPENSE_CATEGORIES, INCOME_SOURCES } from "@/lib/categories";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useFinance } from "@/hooks/useFinance";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { toUserMessage } from "@/lib/errors";
@@ -30,6 +31,7 @@ interface Props {
 
 export const TransactionForm = ({ type, trigger, initial, onDone, open, onOpenChange }: Props) => {
   const { user } = useAuth();
+  const { refresh } = useFinance();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = open !== undefined;
   const isOpen = isControlled ? open : internalOpen;
@@ -80,6 +82,7 @@ export const TransactionForm = ({ type, trigger, initial, onDone, open, onOpenCh
     setBusy(false);
     if (res.error) return toast.error(toUserMessage(res.error, "Could not save. Please try again."));
     toast.success(initial ? "Updated" : `${type === "income" ? "Income" : "Expense"} added`);
+    await refresh();
     setOpen(false);
     reset();
     onDone?.();
